@@ -3,6 +3,7 @@
 //!   1. 玻璃：Windows 合成器的 HostBackdropBrush，會即時模糊視窗「後面」的畫面
 //!   2. 內容：Direct2D 畫的滑桿、文字、反光，放在支援透明的交換鏈上
 
+use crate::lang::t;
 use windows::core::{w, Interface, Result, BOOL};
 use windows::System::DispatcherQueueController;
 use windows::Win32::Foundation::{HANDLE, HMODULE, HWND};
@@ -23,13 +24,16 @@ use windows_numerics::{Matrix3x2, Vector2, Vector3};
 
 pub type Color = [f32; 4];
 
-thread_local!(static STAGE: std::cell::Cell<&'static str> = const { std::cell::Cell::new("建立視窗") });
+thread_local!(static STAGE: std::cell::Cell<&'static str> = const { std::cell::Cell::new("") });
 /// 記下啟動到哪一步，失敗時顯示在錯誤訊息裡，方便查問題。
 pub fn stage(s: &'static str) {
     STAGE.set(s);
 }
 pub fn failed_at() -> &'static str {
-    STAGE.get()
+    match STAGE.get() {
+        "" => t("建立視窗", "creating the window"),
+        stage => stage,
+    }
 }
 
 pub fn v2(x: f32, y: f32) -> Vector2 {
@@ -189,7 +193,7 @@ impl Gfx {
     /// `w`、`h` 是畫布的實際像素大小；`dpi` 是螢幕縮放（96 = 100%）。
     pub fn new(hwnd: HWND, glass: Option<Glass>, w: u32, h: u32, dpi: f32) -> Result<Self> {
         unsafe {
-            stage("建立 Direct3D 裝置");
+            stage(t("建立 Direct3D 裝置", "creating the Direct3D device"));
             let d3d = create_device()?;
             let dxgi: IDXGIDevice1 = d3d.cast()?;
             let factory: IDXGIFactory2 = dxgi.GetAdapter()?.GetParent()?;
@@ -207,7 +211,7 @@ impl Gfx {
                 Flags: DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT.0 as u32,
                 ..Default::default()
             };
-            stage("建立交換鏈");
+            stage(t("建立交換鏈", "creating the swap chain"));
             let swap: IDXGISwapChain1 = match &glass {
                 Some(g) => {
                     let s = factory.CreateSwapChainForComposition(&d3d, &desc, None)?;
@@ -224,7 +228,7 @@ impl Gfx {
                 waitable = s.GetFrameLatencyWaitableObject();
             }
 
-            stage("建立 Direct2D");
+            stage(t("建立 Direct2D", "creating Direct2D"));
             let factory: ID2D1Factory1 = D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, None)?;
             let d2d = factory.CreateDevice(&dxgi)?.CreateDeviceContext(D2D1_DEVICE_CONTEXT_OPTIONS_NONE)?;
             let surface: IDXGISurface = swap.GetBuffer(0)?;
@@ -246,7 +250,7 @@ impl Gfx {
             d2d.SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE); // 透明底不能用 ClearType
 
             let brush = d2d.CreateSolidColorBrush(&color([1.0; 4]), None)?;
-            stage("建立字型");
+            stage(t("建立字型", "loading fonts"));
             let dwrite: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?;
             let fonts = Fonts::new(&dwrite)?;
             let shapes = Shapes::new(&factory)?;

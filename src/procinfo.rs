@@ -49,7 +49,7 @@ pub fn process_key(pid: u32) -> Option<String> {
 pub fn resolve(key: &str, pid: u32) -> Arc<OnceLock<Meta>> {
     let slot = Arc::new(OnceLock::new());
     if key == SYSTEM_KEY {
-        let _ = slot.set(Meta { name: "系統音效".into(), icon: None, tint: DEFAULT_TINT });
+        let _ = slot.set(Meta { name: crate::lang::system_sounds().into(), icon: None, tint: DEFAULT_TINT });
         return slot;
     }
     let (out, key) = (slot.clone(), key.to_string());

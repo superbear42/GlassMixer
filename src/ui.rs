@@ -1,5 +1,6 @@
 //! 介面：版面配置、動畫、繪製、滑鼠互動。座標單位是 DIP（100% 縮放時 = 1 像素）。
 
+use crate::lang::{self, t};
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -222,7 +223,14 @@ pub struct Motion {
     pub meters: bool,
 }
 
-const TOGGLES: [&str; 4] = ["背景模糊", "永遠在最上層", "淺色玻璃", "開機自動啟動"];
+fn toggle_labels() -> [&'static str; 4] {
+    [
+        t("背景模糊", "Background blur"),
+        t("永遠在最上層", "Always on top"),
+        t("淺色玻璃", "Light glass"),
+        t("開機自動啟動", "Start with Windows"),
+    ]
+}
 
 struct Paint {
     rim: Stops,
@@ -230,6 +238,8 @@ struct Paint {
     sheen: Stops,
     device: Option<IDWriteTextLayout>,
     title: Option<IDWriteTextLayout>,
+    /// 標題文字的寬度，裝置名稱接在它後面。
+    title_w: f32,
     empty: Option<IDWriteTextLayout>,
     quit: Option<IDWriteTextLayout>,
     toggles: Vec<Option<IDWriteTextLayout>>,
@@ -277,8 +287,8 @@ impl Ui {
         let flag = |b: bool| Spring::new(b as u32 as f32, 18.0);
         let hover = || Spring::new(0.0, 18.0);
         Self {
-            master: Row::new(0, "主音量", Art::Speaker, 0.0, true),
-            density: Row::new(0, "玻璃濃度", Art::Half, s.density, true),
+            master: Row::new(0, t("主音量", "Master volume"), Art::Speaker, 0.0, true),
+            density: Row::new(0, t("玻璃濃度", "Glass density"), Art::Half, s.density, true),
             rows: Vec::new(),
             device: String::new(),
             has_master: true,
@@ -665,17 +675,19 @@ impl Ui {
                     gloss,
                     sheen,
                     device: None,
-                    title: g.layout("音量", &g.fonts.title, 60.0, 28.0),
-                    empty: g.layout("目前沒有程式在使用聲音", &g.fonts.center, WIDTH - PAD * 2.0, 34.0),
-                    quit: g.layout("結束程式", &g.fonts.center, WIDTH - PAD * 2.0, 34.0),
-                    toggles: TOGGLES.iter().map(|t| g.layout(t, &g.fonts.body, 180.0, TOGGLE_H)).collect(),
+                    title_w: 0.0,
+                    title: g.layout(t("音量", "Volume"), &g.fonts.title, 60.0, 28.0),
+                    empty: g.layout(t("目前沒有程式在使用聲音", "No apps are playing sound"), &g.fonts.center, WIDTH - PAD * 2.0, 34.0),
+                    quit: g.layout(t("結束程式", "Quit"), &g.fonts.center, WIDTH - PAD * 2.0, 34.0),
+                    toggles: toggle_labels().iter().map(|label| g.layout(label, &g.fonts.body, 180.0, TOGGLE_H)).collect(),
                 });
             }
         }
         if let Some(p) = &mut self.paint {
             if p.device.is_none() {
-                let t = if self.has_master { self.device.as_str() } else { "找不到播放裝置" };
-                p.device = g.layout(t, &g.fonts.small, WIDTH - PAD * 2.0 - 34.0 - 72.0, 28.0);
+                let name = if self.has_master { self.device.as_str() } else { t("找不到播放裝置", "No playback device") };
+                p.title_w = p.title.as_ref().map_or(26.0, |l| g.text_width(l));
+                p.device = g.layout(name, &g.fonts.small, WIDTH - PAD * 2.0 - 8.0 - p.title_w - 72.0, 28.0);
             }
         }
         for r in self.rows.iter_mut().chain([&mut self.master, &mut self.density]) {
@@ -689,11 +701,11 @@ impl Ui {
                     r.name = m.name.clone();
                     tint = m.tint;
                     *bitmap = m.icon.as_ref().and_then(|i| g.bitmap(i.w, i.h, &i.bgra));
-                    let c = if m.icon.is_none() && m.name == "系統音效" { "♪".into() } else { m.name.chars().take(1).collect::<String>() };
+                    let c = if m.icon.is_none() && m.name == lang::system_sounds() { "♪".into() } else { m.name.chars().take(1).collect::<String>() };
                     *letter = g.layout(&c, &g.fonts.center, 24.0, 24.0);
                 }
             }
-            r.label = g.layout(&r.name, &g.fonts.body, WIDTH - PAD * 2.0 - ICON_W - 54.0, r.rect.h.max(ROW_H));
+            r.label = g.layout(&r.name, &g.fonts.body, WIDTH - PAD * 2.0 - ICON_W - 62.0, r.rect.h.max(ROW_H));
             r.label_w = r.label.as_ref().map_or(0.0, |l| g.text_width(l));
             let t = |a: f32| [tint[0], tint[1], tint[2], a];
             r.glow = g.stops(&[(0.0, t(0.12)), (0.50, t(0.34)), (0.84, t(0.74)), (0.93, t(0.42)), (1.0, t(0.0))]);
@@ -724,7 +736,7 @@ impl Ui {
         let grab = 0.26 + 0.24 * self.grab.x;
         g.fill(Rect::new(WIDTH / 2.0 - 17.0, 6.0, 34.0, 4.0), 2.0, fade(ink, grab));
         write(&p.title, PAD + 5.0, 10.0, 0.96);
-        write(&p.device, PAD + 38.0, 10.5, 0.62);
+        write(&p.device, PAD + 12.0 + p.title_w, 10.5, 0.62);
         for (r, h) in [(self.pin_rect(), self.pin_hover.x), (self.tune_rect(), self.tune_hover.x)] {
             g.fill(r, 9.0, fade(ink, 0.12 * h));
         }
@@ -864,8 +876,8 @@ impl Ui {
                 g.text(l, x, y + 0.75, [0.0, 0.0, 0.0, shadow * a]);
                 g.text(l, x, y, fade(ink, a));
             }
-            let t = if row.muted { "靜音".to_string() } else { format!("{}%", (row.volume.target * 100.0).round() as i32) };
-            if let Some(l) = g.layout(&t, &g.fonts.number, 48.0, r.h) {
+            let text = if row.muted { t("靜音", "Muted").to_string() } else { format!("{}%", (row.volume.target * 100.0).round() as i32) };
+            if let Some(l) = g.layout(&text, &g.fonts.number, 48.0, r.h) {
                 let (x, a) = (r.x + r.w - 48.0 - 15.0, mix(0.90, 0.6, mute) * alpha);
                 g.text(&l, x, r.y + 0.75, [0.0, 0.0, 0.0, shadow * a]);
                 g.text(&l, x, r.y, fade(ink, a));

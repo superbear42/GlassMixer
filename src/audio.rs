@@ -74,7 +74,7 @@ pub fn spawn(hwnd: HWND, shared: Arc<Mutex<Snapshot>>) -> Sender<Cmd> {
                 }
             }
         })
-        .expect("無法建立音效執行緒");
+        .expect("audio thread");
     tx
 }
 
@@ -389,7 +389,7 @@ pub fn spawn_demo(hwnd: HWND, shared: Arc<Mutex<Snapshot>>) -> Sender<Cmd> {
             has_master: true,
             volume: 0.64,
             apps: vec![
-                mk(1, "系統音效", None, 0.5, false),
+                mk(1, crate::lang::system_sounds(), None, 0.5, false),
                 mk(2, "Google Chrome", Some((234, 88, 62)), 0.78, false),
                 mk(3, "Spotify", Some((30, 215, 96)), 0.42, false),
                 mk(4, "Discord", Some((88, 101, 242)), 1.0, false),

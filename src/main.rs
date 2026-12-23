@@ -8,11 +8,13 @@
 //!   audio.rs     Core Audio：找出正在用聲音的程式、讀寫音量
 //!   procinfo.rs  程式名稱與圖示
 //!   settings.rs  設定檔、開機自動啟動
+//!   lang.rs      中英文介面文字
 
 #![windows_subsystem = "windows"]
 
 mod audio;
 mod gfx;
+mod lang;
 mod procinfo;
 mod settings;
 mod ui;
@@ -103,9 +105,12 @@ struct App {
 
 fn main() {
     if let Err(e) = run() {
-        let msg = windows::core::HSTRING::from(format!("玻璃音量無法啟動（{}）：\n{e}", gfx::failed_at()));
+        let msg = windows::core::HSTRING::from(match lang::t("zh", "en") {
+            "zh" => format!("玻璃音量無法啟動（{}）：\n{e}", gfx::failed_at()),
+            _ => format!("GlassMixer could not start ({}):\n{e}", gfx::failed_at()),
+        });
         unsafe {
-            MessageBoxW(None, &msg, w!("玻璃音量"), MB_ICONERROR);
+            MessageBoxW(None, &msg, &windows::core::HSTRING::from(lang::app_name()), MB_ICONERROR);
         }
     }
 }
@@ -142,7 +147,7 @@ fn run() -> Result<()> {
         let hwnd = CreateWindowExW(
             WS_EX_NOREDIRECTIONBITMAP | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW,
             CLASS,
-            w!("玻璃音量"),
+            &windows::core::HSTRING::from(lang::app_name()),
             WS_POPUP,
             0,
             0,
