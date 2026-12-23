@@ -1,10 +1,14 @@
 # 玻璃音量 GlassMixer
 
+**繁體中文** | [English](README.en.md)
+
 放在桌面上的透明玻璃小工具，即時調整每個程式的音量。單一執行檔，不用安裝。
 
 <p align="center"><img src="docs/screenshot.png" width="296" alt="玻璃音量的畫面：主音量、系統音效、Steam、Google Chrome 各有一條滑桿"></p>
 
 適用 Windows 11，用 Rust 寫成，畫面由 Direct2D 和 Windows 內建的合成器繪製。
+
+介面有中文和英文，跟著 Windows 的顯示語言自動切換。
 
 ## 操作
 
@@ -56,3 +60,4 @@ cargo build --release
 | `src/audio.rs` | Core Audio：找出正在用聲音的程式、讀寫音量 |
 | `src/procinfo.rs` | 程式名稱、圖示、代表色 |
 | `src/settings.rs` | 設定檔、開機自動啟動 |
+| `src/lang.rs` | 中英文介面文字 |
