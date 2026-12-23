@@ -2,6 +2,10 @@
 
 放在桌面上的透明玻璃小工具，即時調整每個程式的音量。單一執行檔，不用安裝。
 
+<p align="center"><img src="docs/screenshot.png" width="296" alt="玻璃音量的畫面：主音量、系統音效、Steam、Google Chrome 各有一條滑桿"></p>
+
+適用 Windows 11，用 Rust 寫成，畫面由 Direct2D 和 Windows 內建的合成器繪製。
+
 ## 操作
 
 | 動作 | 效果 |
